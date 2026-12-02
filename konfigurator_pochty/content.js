@@ -24,7 +24,6 @@ const IS_GMAIL = location.hostname === 'mail.google.com';
 const ACCOUNT = IS_GMAIL ? 'Gmail' : 'Яндекс';
 
 let observer = null;
-let timer = null;
 let saveChain = Promise.resolve();
 
 function alive() {
@@ -74,23 +73,22 @@ function getRow(el, email) {
   return row;
 }
 
-function labelMail(senderEl, row, name, email, subject) {
+function labelMail(senderEl, name, email, subject, row) {
   const type = classify(name, email, subject);
   const [text, cls] = LABELS[type];
+  const badge = document.createElement('span');
+  badge.className = 'ms-badge ' + cls;
+  badge.textContent = text;
 
-  const existing = row.querySelector('.ms-badge');
-  if (existing) {
-    if (existing.textContent !== text) {
-      existing.className = 'ms-badge ' + cls;
-      existing.textContent = text;
-    }
-  } else if (senderEl.parentElement) {
-    const badge = document.createElement('span');
-    badge.className = 'ms-badge ' + cls;
-    badge.textContent = text;
+  if (IS_GMAIL && row) {
+    const subjEl = row.querySelector('.y6') || row.querySelector('.bog');
+    if (subjEl) subjEl.prepend(badge);
+    else senderEl.parentElement.insertBefore(badge, senderEl);
+  } else {
     senderEl.parentElement.insertBefore(badge, senderEl);
   }
-  return { from: email, subject, label: type, account: ACCOUNT };
+
+  return { from: email, subject: subject.trim(), label: type, account: ACCOUNT };
 }
 
 function processSender(senderEl) {
@@ -114,7 +112,7 @@ function processGmailRow(row) {
 
   const subjectEl = row.querySelector('.bog');
   const subject = subjectEl ? subjectEl.textContent.replace(/\s+/g, ' ').trim() : cleanText(row);
-  return labelMail(senderEl, row, name, email, subject);
+  return labelMail(senderEl, name, email, subject, row);
 }
 
 async function saveMails(newMails) {
@@ -187,4 +185,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
 observer = new MutationObserver(schedule);
 observer.observe(document.body, { childList: true, subtree: true });
 setInterval(run, 2000);
-loadDomains().then(run);
+loadDomains().then(run);ь
+
+let timer = null;
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(run, 300);
+}
+
+run();
+new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });

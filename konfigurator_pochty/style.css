@@ -1,5 +1,4 @@
 .ms-badge {
-  display: inline-block;
   padding: 1px 7px;
   margin-right: 8px;
   border-radius: 10px;
@@ -8,7 +7,13 @@
   color: #fff;
   white-space: nowrap;
   vertical-align: middle;
+  display: inline-block !important;
+  flex: none !important;
+  width: auto !important;
+  min-width: max-content;
+  overflow: visible !important;
 }
+
 .ms-work { background: #2563eb; }
 .ms-personal { background: #16a34a; }
 .ms-news { background: #9ca3af; }
