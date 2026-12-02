@@ -24,6 +24,7 @@ const IS_GMAIL = location.hostname === 'mail.google.com';
 const ACCOUNT = IS_GMAIL ? 'Gmail' : 'Яндекс';
 
 let observer = null;
+let timer = null;
 let saveChain = Promise.resolve();
 
 function alive() {
@@ -41,7 +42,7 @@ function inDomains(domain, list) {
 
 function classify(name, email, subject) {
   const domain = getDomain(email);
-  const lowName = (name || '').toLowerCase();
+  const lowName = String(name || '').toLowerCase();
 
   if (URGENT.test(subject)) return 'suspicious';
   if (domain) {
@@ -98,11 +99,18 @@ function processSender(senderEl) {
   if (!name || name.length <= 2) return null;
   if (senderEl.closest('[class*="vatar"]')) return null;
 
+  const prev = senderEl.previousElementSibling;
+  if (prev && prev.classList.contains('ms-badge')) return null;
+
   const row = getRow(senderEl, email);
-  return labelMail(senderEl, row, name, email, cleanText(row));
+  if (row.querySelector('.ms-badge')) return null;
+
+  return labelMail(senderEl, name, email, cleanText(row), row);
 }
 
 function processGmailRow(row) {
+  if (row.querySelector('.ms-badge')) return null;
+
   const senderEl = row.querySelector('span[email], [data-hovercard-id*="@"]');
   if (!senderEl) return null;
 
@@ -185,13 +193,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
 observer = new MutationObserver(schedule);
 observer.observe(document.body, { childList: true, subtree: true });
 setInterval(run, 2000);
-loadDomains().then(run);ь
-
-let timer = null;
-function schedule() {
-  clearTimeout(timer);
-  timer = setTimeout(run, 300);
-}
-
-run();
-new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+loadDomains().then(run);
